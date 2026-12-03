@@ -46,6 +46,11 @@ W_GENRE          = 20    # genre match
 W_OVERVIEW       = 10    # description match
 
 
+def _text(value):
+    """str() of a CSV cell, with missing (NaN) cells as '' rather than 'nan'."""
+    return '' if pd.isna(value) else str(value)
+
+
 class ContentStore:
     """Holds data + similarity matrices + TF-IDF matrix + precomputed caches."""
 
@@ -211,7 +216,7 @@ class ContentStore:
     # ------------------------------------------------------------------
 
     def _row_to_dict(self, row):
-        poster = str(row.get('poster', '') or '')
+        poster = _text(row.get('poster', ''))
         if not poster:
             imdb_id_raw = row.get('imdb_id', 0)
             if isinstance(imdb_id_raw, str) and imdb_id_raw.startswith('tt'):
@@ -239,8 +244,8 @@ class ContentStore:
         d = {
             'id':           int(row['id']),
             'title':        str(row['title']),
-            'overview':     str(row.get('overview', '')),
-            'genres':       str(row.get('genres_display', '')),
+            'overview':     _text(row.get('overview', '')),
+            'genres':       _text(row.get('genres_display', '')),
             'poster':       poster,
             'rating':       round(float(row.get('vote_average', 0)), 1),
             'year':         int(row.get('release_year', 0)),
@@ -252,8 +257,8 @@ class ContentStore:
         if self.content_type == 'tv':
             d['seasons']  = int(row.get('number_of_seasons', 0))
             d['episodes'] = int(row.get('number_of_episodes', 0))
-            d['networks'] = str(row.get('networks', ''))
-            d['status']   = str(row.get('status', ''))
+            d['networks'] = _text(row.get('networks', ''))
+            d['status']   = _text(row.get('status', ''))
         return d
 
     def _compute_user_vector_and_scores(self, item_ids, weights=None, exclude_ids=None):
@@ -973,14 +978,14 @@ class RecommendationEngine:
         for mid in set(movie_ids):
             row = self.movies.df[self.movies.df['id'] == mid]
             if not row.empty:
-                for g in str(row.iloc[0].get('genres_display', '')).split(','):
+                for g in _text(row.iloc[0].get('genres_display', '')).split(','):
                     g = g.strip()
                     if g:
                         counts[g] += 1
         for tid in set(tv_ids):
             row = self.tv.df[self.tv.df['id'] == tid]
             if not row.empty:
-                for g in str(row.iloc[0].get('genres_display', '')).split(','):
+                for g in _text(row.iloc[0].get('genres_display', '')).split(','):
                     g = g.strip()
                     if g:
                         counts[g] += 1
