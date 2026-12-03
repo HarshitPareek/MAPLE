@@ -142,9 +142,13 @@ class ContentStore:
         top_indices = np.take_along_axis(top_indices, sorted_order, axis=1)
         top_scores  = np.take_along_axis(top_scores, sorted_order, axis=1)
 
-        # Remove self (position 0 after sort is always self with score=1.0)
-        self.top_k_cache  = top_indices[:, 1:k + 1]
-        self.top_k_scores = top_scores[:, 1:k + 1]
+        # Remove self. It is usually at position 0, but not when another item
+        # ties it at similarity 1.0, and may then fall outside the k+1 window.
+        keep = top_indices != rows
+        self_missing = keep.all(axis=1)
+        keep[self_missing, -1] = False      # drop the weakest so every row keeps k
+        self.top_k_cache  = top_indices[keep].reshape(n, k)
+        self.top_k_scores = top_scores[keep].reshape(n, k)
         print(f"[ML] {self.content_type}: top-K cache built ({self.top_k_cache.shape}).")
 
     def _build_genre_index(self):
