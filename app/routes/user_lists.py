@@ -20,6 +20,8 @@ def _get_list(list_type):
 def _add(list_type):
     user_id = int(get_jwt_identity())
     data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify({'error': 'Request body must be a JSON object'}), 400
     movie_id = parse_item_id(data.get('movie_id'))
     content_type = data.get('content_type', 'movie')
     if movie_id is None:

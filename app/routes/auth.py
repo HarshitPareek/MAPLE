@@ -8,9 +8,15 @@ auth_bp = Blueprint('auth', __name__)
 @auth_bp.route('/signup', methods=['POST'])
 def signup():
     data = request.get_json(silent=True) or {}
-    username = (data.get('username') or '').strip()
-    email = (data.get('email') or '').strip().lower()
+    if not isinstance(data, dict):
+        return jsonify({'error': 'Request body must be a JSON object'}), 400
+    username = data.get('username') or ''
+    email = data.get('email') or ''
     password = data.get('password') or ''
+    if not all(isinstance(v, str) for v in (username, email, password)):
+        return jsonify({'error': 'username, email and password must be strings'}), 400
+    username = username.strip()
+    email = email.strip().lower()
 
     if not username or not email or not password:
         return jsonify({'error': 'All fields are required'}), 400
@@ -31,8 +37,13 @@ def signup():
 @auth_bp.route('/login', methods=['POST'])
 def login():
     data = request.get_json(silent=True) or {}
-    identifier = (data.get('identifier') or '').strip()
+    if not isinstance(data, dict):
+        return jsonify({'error': 'Request body must be a JSON object'}), 400
+    identifier = data.get('identifier') or ''
     password = data.get('password') or ''
+    if not isinstance(identifier, str) or not isinstance(password, str):
+        return jsonify({'error': 'Invalid credentials'}), 401
+    identifier = identifier.strip()
 
     user = User.query.filter(
         (User.username == identifier) | (User.email == identifier.lower())
