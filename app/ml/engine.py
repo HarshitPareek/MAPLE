@@ -889,7 +889,9 @@ class RecommendationEngine:
             if i < len(mr['items']): combined.append(mr['items'][i])
             if i < len(tr['items']): combined.append(tr['items'][i])
         total = mr['total'] + tr['total']
-        return {'movies': combined, 'total': total, 'page': page, 'pages': (total + per_page - 1) // per_page}
+        # Each store is paged at `half` items, so the mix lasts as long as the
+        # longer store does.
+        return {'movies': combined, 'total': total, 'page': page, 'pages': max(mr['pages'], tr['pages'])}
 
     def get_similar(self, item_id, content_type='movie', n=12):
         return self._store(content_type).get_similar(item_id, n)
