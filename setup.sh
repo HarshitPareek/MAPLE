@@ -34,4 +34,4 @@ python3 -m app.ml.preprocess
 echo ""
 echo "=== Setup complete! ==="
 echo "Start the app with: source venv/bin/activate && python run.py"
-echo "Then open: http://localhost:5000"
+echo "Then open: http://localhost:5001"
