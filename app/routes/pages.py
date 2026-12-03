@@ -13,6 +13,9 @@ def auth():
 @pages_bp.route('/movie/<int:movie_id>')
 def movie_detail(movie_id):
     content_type = request.args.get('type', 'movie')
+    # The value is embedded in a JS string literal, so only allow known types.
+    if content_type not in ('movie', 'tv'):
+        content_type = 'movie'
     return render_template('movie_detail.html', movie_id=movie_id, content_type=content_type)
 
 @pages_bp.route('/profile')
