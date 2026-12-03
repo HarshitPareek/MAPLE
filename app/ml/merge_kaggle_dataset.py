@@ -75,6 +75,11 @@ def bayesian_rating(df, m=500):
     return (v / (v + m)) * R + (m / (v + m)) * C
 
 
+def _blank(val):
+    """True for missing (NaN) or whitespace-only cells; str(NaN) is the non-empty 'nan'."""
+    return pd.isna(val) or not str(val).strip()
+
+
 def parse_json_names(raw):
     """Extract 'name' values from a JSON-like list string, e.g. [{"name":"Foo",...}]."""
     if pd.isna(raw) or not str(raw).strip():
@@ -185,14 +190,14 @@ def main():
             if isinstance(k_row, pd.DataFrame):
                 k_row = k_row.iloc[0]
             # Enrich cast & director if missing
-            if not str(row.get('cast', '')).strip() and str(k_row.get('cast_clean', '')).strip():
+            if _blank(row.get('cast')) and not _blank(k_row.get('cast_clean')):
                 existing.at[idx, 'cast'] = k_row['cast_clean']
                 enriched += 1
-            if not str(row.get('director', '')).strip() and str(k_row.get('director_clean', '')).strip():
+            if _blank(row.get('director')) and not _blank(k_row.get('director_clean')):
                 existing.at[idx, 'director'] = k_row['director_clean']
                 enriched += 1
             # Also enrich keywords if existing is empty
-            if not str(row.get('keywords', '')).strip() and str(k_row.get('keywords', '')).strip():
+            if _blank(row.get('keywords')) and not _blank(k_row.get('keywords')):
                 existing.at[idx, 'keywords'] = str(k_row['keywords'])
 
     print(f"  Enriched {enriched} fields on existing movies (cast/director)")
