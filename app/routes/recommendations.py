@@ -219,6 +219,9 @@ def log_interaction():
         return jsonify({'error': 'a valid movie_id is required'}), 400
     if content_type not in ('movie', 'tv'):
         return jsonify({'error': "content_type must be 'movie' or 'tv'"}), 400
+    # Matches the actions documented on UserInteraction.action.
+    if action not in ('view', 'detail_open', 'search_click'):
+        return jsonify({'error': "action must be 'view', 'detail_open' or 'search_click'"}), 400
 
     ix = UserInteraction(
         user_id=user_id,
