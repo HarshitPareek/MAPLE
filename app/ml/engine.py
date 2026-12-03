@@ -686,7 +686,7 @@ class ContentStore:
     def get_page(self, page=1, per_page=24, genre=None):
         df = self.df
         if genre:
-            df = df[df['genres_display'].str.contains(genre, case=False, na=False)]
+            df = df[df['genres_display'].str.contains(genre, case=False, na=False, regex=False)]
         total = len(df)
         start = (page - 1) * per_page
         chunk = df.iloc[start:start + per_page]
