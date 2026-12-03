@@ -67,8 +67,20 @@ class ContentStore:
 
         if not os.path.exists(csv_path) or not os.path.exists(sim_path):
             print(f"[ML] Missing files for {content_type}")
-            self.df  = pd.DataFrame()
+            # Empty but well-formed, so lookups return nothing instead of
+            # raising KeyError on the missing columns.
+            self.df  = pd.DataFrame({
+                'id':             pd.Series(dtype='int64'),
+                'title':          pd.Series(dtype='object'),
+                'overview':       pd.Series(dtype='object'),
+                'genres_display': pd.Series(dtype='object'),
+                'vote_average':   pd.Series(dtype='float64'),
+                'release_year':   pd.Series(dtype='int64'),
+            })
             self.sim = None
+            self.positional_index = {}
+            self._build_genre_index()
+            self._build_search_index()
             return
 
         self.df = pd.read_csv(csv_path)
