@@ -168,7 +168,7 @@ def personalized():
     excl_t = list(set(excl_t) | set(ni_t))
 
     if not m_ids and not t_ids:
-        return jsonify({'movies': engine.top_rated(n=24)})
+        return jsonify({'movies': engine.top_rated(n=24, exclude_movie_ids=excl_m, exclude_tv_ids=excl_t)})
 
     movies = engine.get_personalized(
         m_ids, t_ids, n=24,

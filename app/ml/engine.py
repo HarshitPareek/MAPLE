@@ -728,12 +728,12 @@ class ContentStore:
           5. Merge exploit + explore
         """
         if not self.ready or not item_ids:
-            return self.top_rated(n)
+            return self.top_rated(n, exclude_ids=exclude_ids)
 
         scored, _ = self._compute_user_vector_and_scores(item_ids, weights, exclude_ids)
 
         if not scored:
-            return self.top_rated(n)
+            return self.top_rated(n, exclude_ids=exclude_ids)
 
         # ── 80/20 exploit / explore split ──
         n_exploit = max(1, int(n * 0.8))
@@ -768,18 +768,12 @@ class ContentStore:
     def get_surprise(self, item_ids, exclude_ids=None, weights=None):
         """Pick a single random item, weighted by personalised relevance score."""
         if not self.ready or not item_ids:
-            sort_col = 'weighted_rating' if 'weighted_rating' in self.df.columns else 'vote_average'
-            pool = self.df.nlargest(100, sort_col)
-            row  = pool.iloc[random.randint(0, len(pool) - 1)]
-            return self._row_to_dict(row)
+            return self._random_top_rated(exclude_ids)
 
         scored, _ = self._compute_user_vector_and_scores(item_ids, weights, exclude_ids)
 
         if not scored:
-            sort_col = 'weighted_rating' if 'weighted_rating' in self.df.columns else 'vote_average'
-            pool = self.df.nlargest(100, sort_col)
-            row  = pool.iloc[random.randint(0, len(pool) - 1)]
-            return self._row_to_dict(row)
+            return self._random_top_rated(exclude_ids)
 
         # Sample from top-50, weighted by score
         pool = scored[:50]
@@ -789,9 +783,21 @@ class ContentStore:
         idx         = np.random.choice(len(pool), p=probs)
         return self._row_to_dict(self.df.iloc[pool[idx][0]])
 
-    def top_rated(self, n=12):
+    def _top_rated_df(self, n, exclude_ids=None):
         sort_col = 'weighted_rating' if 'weighted_rating' in self.df.columns else 'vote_average'
-        top = self.df.nlargest(n, sort_col)
+        df = self.df
+        if exclude_ids:
+            df = df[~df['id'].isin({int(m) for m in exclude_ids})]
+        return df.nlargest(n, sort_col)
+
+    def _random_top_rated(self, exclude_ids=None):
+        pool = self._top_rated_df(100, exclude_ids)
+        if pool.empty:
+            return None
+        return self._row_to_dict(pool.iloc[random.randint(0, len(pool) - 1)])
+
+    def top_rated(self, n=12, exclude_ids=None):
+        top = self._top_rated_df(n, exclude_ids)
         return [self._row_to_dict(r) for _, r in top.iterrows()]
 
     def get_genres(self):
@@ -916,7 +922,7 @@ class RecommendationEngine:
         ) if tv_ids else []
 
         if not m_recs and not t_recs:
-            return self.movies.top_rated(n)
+            return self.movies.top_rated(n, exclude_ids=exclude_movie_ids)
 
         # Deduplicate by title across movie + TV
         seen_titles = set()
@@ -938,8 +944,9 @@ class RecommendationEngine:
         total   = m_count + t_count
 
         if total == 0:
-            store = random.choice([self.movies, self.tv])
-            return store.get_surprise([], exclude_ids=None)
+            if random.random() < 0.5:
+                return self.movies.get_surprise([], exclude_ids=exclude_movie_ids)
+            return self.tv.get_surprise([], exclude_ids=exclude_tv_ids)
 
         pick_movie = random.random() < (m_count / total if total else 0.5)
         if pick_movie and movie_ids:
@@ -952,13 +959,13 @@ class RecommendationEngine:
             return self.movies.get_surprise(
                 movie_ids, exclude_ids=exclude_movie_ids, weights=movie_weights)
 
-    def top_rated(self, content_type=None, n=12):
+    def top_rated(self, content_type=None, n=12, exclude_movie_ids=None, exclude_tv_ids=None):
         if content_type == 'tv':
-            return self.tv.top_rated(n)
+            return self.tv.top_rated(n, exclude_ids=exclude_tv_ids)
         if content_type == 'movie':
-            return self.movies.top_rated(n)
-        m = self.movies.top_rated(n // 2)
-        t = self.tv.top_rated(n // 2)
+            return self.movies.top_rated(n, exclude_ids=exclude_movie_ids)
+        m = self.movies.top_rated(n // 2, exclude_ids=exclude_movie_ids)
+        t = self.tv.top_rated(n // 2, exclude_ids=exclude_tv_ids)
         combined = []
         for i in range(max(len(m), len(t))):
             if i < len(m): combined.append(m[i])
