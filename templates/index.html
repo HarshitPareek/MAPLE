@@ -205,8 +205,8 @@
     cover.querySelector('.film-cover-rating').textContent = `★ ${movie.rating}`;
 
     const titleParts = movie.title.split(':');
-    cover.querySelector('.film-cover-title').innerHTML = titleParts[0] +
-      (titleParts.length > 1 ? `<span style="font-style:italic;display:block;">${titleParts.slice(1).join(':').trim()}</span>` : '');
+    cover.querySelector('.film-cover-title').innerHTML = esc(titleParts[0]) +
+      (titleParts.length > 1 ? `<span style="font-style:italic;display:block;">${esc(titleParts.slice(1).join(':').trim())}</span>` : '');
 
     const infoMetas = tile.querySelectorAll('.film-info-meta');
     if (infoMetas[0]) infoMetas[0].innerHTML = `<span class="film-info-strong">${movie.year || ''}</span>`;
@@ -225,7 +225,7 @@
       const barsContainer = document.getElementById('dna-bars');
       barsContainer.innerHTML = data.genres.slice(0, 4).map((g, i) => `
         <div class="dna-bar">
-          <div class="dna-bar-name">${g.genre}</div>
+          <div class="dna-bar-name">${esc(g.genre)}</div>
           <div class="dna-bar-track">
             <div class="dna-bar-fill" style="width:0%;animation-delay:${i * 0.1}s;" data-pct="${g.pct}"></div>
           </div>
@@ -242,7 +242,7 @@
 
       if (data.genres.length >= 2) {
         document.getElementById('dna-title').innerHTML =
-          `You like <em>${data.genres[0].genre.toLowerCase()}</em>, <em>${data.genres[1].genre.toLowerCase()}</em> things.`;
+          `You like <em>${esc(data.genres[0].genre.toLowerCase())}</em>, <em>${esc(data.genres[1].genre.toLowerCase())}</em> things.`;
       }
 
       document.getElementById('dna-tile').style.display = '';
@@ -291,7 +291,7 @@
       container.innerHTML = movies.map((m, i) => `
         <div class="queue-item" data-id="${m.id}" data-ct="${m.content_type || 'movie'}">
           <div class="queue-num">${String(i + 1).padStart(2, '0')}</div>
-          <div class="queue-title">${m.title}</div>
+          <div class="queue-title">${esc(m.title)}</div>
           <div class="queue-meta">${m.year || ''}</div>
         </div>
       `).join('');
@@ -422,19 +422,19 @@
 
       let visual = '';
       if (s.poster) {
-        visual = `<img class="ac-item-poster" src="${s.poster}" alt="" loading="lazy" onerror="this.style.display='none'">`;
+        visual = `<img class="ac-item-poster" src="${esc(s.poster)}" alt="" loading="lazy" onerror="this.style.display='none'">`;
       } else if (s.type === 'person' || s.type === 'director') {
         const initials = s.text.split(' ').filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
-        visual = `<div class="ac-item-avatar">${initials}</div>`;
+        visual = `<div class="ac-item-avatar">${esc(initials)}</div>`;
       }
 
       const sub = s.sub ? s.sub : (s.year ? `${s.year}${s.rating ? ' · ★ ' + s.rating : ''}` : '');
 
-      return `<div class="ac-item" data-idx="${i}" data-text="${s.text.replace(/"/g, '&quot;')}" data-type="${s.type}" ${s.id ? `data-id="${s.id}"` : ''}>
+      return `<div class="ac-item" data-idx="${i}" data-text="${esc(s.text)}" data-type="${s.type}" ${s.id ? `data-id="${s.id}"` : ''}>
         ${visual}
         <div class="ac-item-info">
-          <div class="ac-item-title">${s.text}</div>
-          ${sub ? `<div class="ac-item-sub">${sub}</div>` : ''}
+          <div class="ac-item-title">${esc(s.text)}</div>
+          ${sub ? `<div class="ac-item-sub">${esc(sub)}</div>` : ''}
         </div>
         <span class="ac-item-badge ${badgeClass}">${badgeText}</span>
       </div>`;

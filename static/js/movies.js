@@ -45,14 +45,14 @@ function makeCard(movie) {
     ? `<span style="font-size:0.7rem;background:rgba(99,102,241,0.35);border:1px solid rgba(99,102,241,0.5);border-radius:4px;padding:1px 6px;color:#a5b4fc;">TV</span>`
     : '';
 
-  const safeTitle = movie.title.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  const safeTitle = esc(movie.title);
 
   const card = document.createElement('div');
   card.className = 'movie-card';
   card.dataset.id = movie.id;
   card.dataset.ct  = ct;
   card.innerHTML = `
-    <img class="card-poster" src="${poster}" alt="${safeTitle}" loading="lazy" onerror="this.src='/static/assets/placeholder.png'">
+    <img class="card-poster" src="${esc(poster)}" alt="${safeTitle}" loading="lazy" onerror="this.src='/static/assets/placeholder.png'">
     <div class="movie-card-overlay">
       <div class="movie-card-title">${safeTitle}</div>
       <div class="movie-card-meta">
@@ -377,15 +377,15 @@ async function openDetail(movieId, contentType = 'movie') {
 
     // Title with italic after colon
     const titleParts = m.title.split(':');
-    document.getElementById('modal-title').innerHTML = titleParts[0] +
-      (titleParts.length > 1 ? `<em>: ${titleParts.slice(1).join(':').trim()}</em>` : '');
+    document.getElementById('modal-title').innerHTML = esc(titleParts[0]) +
+      (titleParts.length > 1 ? `<em>: ${esc(titleParts.slice(1).join(':').trim())}</em>` : '');
 
     const genreChips = genres
-      .map(g => `<span class="genre-chip" style="pointer-events:none;">${g}</span>`).join('');
+      .map(g => `<span class="genre-chip" style="pointer-events:none;">${esc(g)}</span>`).join('');
     const tvExtras = contentType === 'tv' ? `
       ${m.seasons  ? `<span class="genre-chip" style="pointer-events:none;">${m.seasons} seasons</span>` : ''}
-      ${m.networks ? `<span class="genre-chip" style="pointer-events:none;">${m.networks}</span>` : ''}
-      ${m.status   ? `<span class="genre-chip" style="pointer-events:none;">${m.status}</span>` : ''}
+      ${m.networks ? `<span class="genre-chip" style="pointer-events:none;">${esc(m.networks)}</span>` : ''}
+      ${m.status   ? `<span class="genre-chip" style="pointer-events:none;">${esc(m.status)}</span>` : ''}
     ` : '';
 
     document.getElementById('modal-meta').innerHTML = `
@@ -407,7 +407,7 @@ async function openDetail(movieId, contentType = 'movie') {
     if (m.director) {
       const dirEl = document.getElementById('modal-director');
       dirEl.innerHTML = m.director.split(', ').map(d =>
-        `<a href="#" class="director-link" data-name="${d.replace(/"/g, '&quot;')}" style="color:var(--leaf-amber);text-decoration:none;border-bottom:1px dotted var(--leaf-amber);">${d}</a>`
+        `<a href="#" class="director-link" data-name="${esc(d)}" style="color:var(--leaf-amber);text-decoration:none;border-bottom:1px dotted var(--leaf-amber);">${esc(d)}</a>`
       ).join(', ');
       dirEl.querySelectorAll('.director-link').forEach(link => {
         link.addEventListener('click', e => {
@@ -432,19 +432,19 @@ async function openDetail(movieId, contentType = 'movie') {
           const castContainer = document.getElementById('modal-cast');
           castContainer.innerHTML = castList.slice(0, 6).map(c => {
             const name = c.name || '';
-            const safeName = name.replace(/"/g, '&quot;');
-            const initials = name.split(' ').filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+            const safeName = esc(name);
+            const initials = esc(name.split(' ').filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase());
             const hasPhoto = c.profile && c.profile.length > 5;
             return `
             <div class="cast-card" data-name="${safeName}">
               ${hasPhoto
-                ? `<img src="${c.profile}" alt="${safeName}" loading="lazy"
+                ? `<img src="${esc(c.profile)}" alt="${safeName}" loading="lazy"
                        onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
                    <div class="cast-avatar" style="display:none;">${initials}</div>`
                 : `<div class="cast-avatar">${initials}</div>`
               }
-              <div class="cast-name">${name}</div>
-              <div class="cast-role">${c.character || ''}</div>
+              <div class="cast-name">${safeName}</div>
+              <div class="cast-role">${esc(c.character)}</div>
             </div>`;
           }).join('');
           castContainer.querySelectorAll('.cast-card').forEach(card => {
@@ -465,13 +465,13 @@ async function openDetail(movieId, contentType = 'movie') {
       } catch (e) {
         if (m.cast) {
           document.getElementById('modal-cast').innerHTML =
-            `<p style="font-size:0.85rem;color:var(--ink-60);">${m.cast.replace(/ /g, ', ')}</p>`;
+            `<p style="font-size:0.85rem;color:var(--ink-60);">${esc(m.cast.replace(/ /g, ', '))}</p>`;
           document.getElementById('modal-cast-section').style.display = '';
         }
       }
     } else if (m.cast) {
       document.getElementById('modal-cast').innerHTML =
-        `<p style="font-size:0.85rem;color:var(--ink-60);">${m.cast.replace(/ /g, ', ')}</p>`;
+        `<p style="font-size:0.85rem;color:var(--ink-60);">${esc(m.cast.replace(/ /g, ', '))}</p>`;
       document.getElementById('modal-cast-section').style.display = '';
     }
 
@@ -618,7 +618,7 @@ document.addEventListener('DOMContentLoaded', () => {
 function makeListItem(movie) {
   const poster = movie.poster || '/static/assets/placeholder.png';
   const ct     = movie.content_type || 'movie';
-  const safeTitle = movie.title.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  const safeTitle = esc(movie.title);
   const genres = (movie.genres || '').split(', ').filter(Boolean);
   const topGenres = genres.slice(0, 4);
   const maxPct = 100;
@@ -626,7 +626,7 @@ function makeListItem(movie) {
   const genreBars = topGenres.map((g, i) => {
     const pct = Math.round(maxPct - i * 18);
     return `<div class="dna-item">
-      <div class="dna-label">${g}</div>
+      <div class="dna-label">${esc(g)}</div>
       <div class="dna-track"><div class="dna-fill" style="width:${pct}%"></div></div>
       <div class="dna-pct">${pct}%</div>
     </div>`;
@@ -640,7 +640,7 @@ function makeListItem(movie) {
   el.className = 'list-item';
   el.innerHTML = `
     <div class="list-item-poster" style="cursor:pointer;">
-      <img src="${poster}" alt="${safeTitle}" loading="lazy" onerror="this.src='/static/assets/placeholder.png'">
+      <img src="${esc(poster)}" alt="${safeTitle}" loading="lazy" onerror="this.src='/static/assets/placeholder.png'">
     </div>
     <div class="list-item-info">
       <div class="list-item-header">
@@ -651,7 +651,7 @@ function makeListItem(movie) {
           ${tvBadge}
         </div>
       </div>
-      <p class="list-item-overview">${movie.overview || 'No description available.'}</p>
+      <p class="list-item-overview">${esc(movie.overview || 'No description available.')}</p>
       <div class="list-item-genre-dna">
         <span style="font-size:0.72rem;color:var(--ink-40);margin-bottom:0.3rem;display:block;">Genre DNA</span>
         <div class="genre-dna-grid" style="gap:0.45rem;">

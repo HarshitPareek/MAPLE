@@ -1,3 +1,10 @@
+// Escape text for safe insertion into innerHTML (element content or quoted attribute).
+function esc(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
+  ));
+}
+
 // Centralized API wrapper — attaches JWT, handles errors
 const API = {
   _token: () => localStorage.getItem('cg_token'),
